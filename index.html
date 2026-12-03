@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem('standford_theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<title>リフィル処方箋…次はいつ来たらいいの？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f2f8;--card:#fff;--inset:#ecebf2;--text:#1b1b21;--sub:#47464f;--line:#c8c5d0;--pri:#4c57a9;--onpri:#fff;
+--shadow:0 1px 2px rgba(0,0,0,.18),0 2px 6px 2px rgba(0,0,0,.08);color-scheme:light}
+:root[data-theme=dark]{--bg:#121318;--card:#1f1f26;--inset:#2d2d35;--text:#e4e1e9;--sub:#c8c5d0;--line:#47464f;--pri:#bdc2ff;--onpri:#1b2678;
+--shadow:0 1px 3px rgba(0,0,0,.5),0 4px 10px 3px rgba(0,0,0,.25);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+header,main{max-width:980px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:1.25rem;margin:0}
+main{display:grid;gap:16px;grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:start;padding-top:0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.label{display:block;font-weight:700;font-size:.9rem;margin:16px 0 6px;color:var(--sub)}
+.label:first-child{margin-top:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input{font:inherit;font-family:Nunito,"Zen Maru Gothic",sans-serif;font-size:1.05rem;color:var(--text);background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-width:0}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:999px;padding:8px 14px;background:var(--inset);color:var(--text)}
+button[aria-pressed=true]{background:var(--pri);color:var(--onpri)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+#print{width:100%;margin-top:20px;padding:13px;background:var(--pri);color:var(--onpri);font-size:1.05rem;box-shadow:var(--shadow)}
+.result{background:var(--inset);border-radius:14px;padding:12px;margin-top:18px;text-align:center}
+.result small{display:block;color:var(--sub)}
+.result b{font-family:Nunito,"Zen Maru Gothic",sans-serif;font-size:1.15rem}
+.hint{font-size:.8rem;color:var(--sub);margin:10px 0 0}
+.tabs{margin-bottom:14px}
+.checks{grid-column:1/-1}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.checks h2{font-size:1.05rem;margin:0}
+.checks h3{font-size:.95rem;margin:0 0 6px}
+.checks h4{font-size:.85rem;margin:10px 0 2px;color:var(--sub)}
+.cgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:12px}
+.cgrid>div{background:var(--inset);border-radius:14px;padding:12px}
+.checks label{display:flex;gap:10px;padding:7px 0;cursor:pointer;line-height:1.5}
+.checks input{width:20px;height:20px;flex:none;margin:2px 0 0;padding:0;accent-color:var(--pri)}
+.checks input:checked+span{color:var(--sub);text-decoration:line-through}
+#clear{background:var(--inset)}
+/* 用紙（A5縦）: 画面では縮小表示、印刷は実寸 */
+#stage{overflow:hidden}
+#paper{width:148mm;height:209mm;background:#fff;color:#000;margin:0 auto;box-shadow:0 2px 12px rgba(0,0,0,.3);transform-origin:top left;overflow:hidden;position:relative}
+.sheet{position:absolute;inset:0;display:none}
+.sheet.on{display:flex}
+#seal{align-items:center;justify-content:center}
+.sealbox{width:108mm;height:80mm;border:.6mm solid #000;display:flex;flex-direction:column;justify-content:space-evenly;text-align:center;padding:1.5mm 2mm;font-size:9.5pt;line-height:1.5}
+.sealbox h2{font-size:14pt;margin:0}
+.sealbox .period{font-size:14.5pt;font-weight:700;white-space:nowrap}
+.sealbox .shop{text-align:right;min-height:1.5em}
+.blank{display:inline-block;min-width:16mm;border-bottom:.4mm solid #000;font-weight:700}
+#guide{flex-direction:column;padding:10mm 9mm}
+#guide h2{margin:0 0 4mm;border:.5mm solid #000;text-align:center;font-size:14pt;padding:3mm}
+.body{border:.5mm solid #000;border-bottom:0;padding:3mm;font-size:10.5pt;line-height:1.65}
+.body p{margin:0 0 3mm}.body p:last-child{margin:0}
+.red{color:#d00;text-align:center}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+td,th{border:.5mm solid #000;text-align:center;font-weight:700}
+th{width:34mm;font-size:12.5pt}
+td{font-size:19pt;padding:4mm 1mm;line-height:1.5}
+tr.range>*{background:#bdd7ee;height:44mm}
+@page{size:A5 portrait;margin:0}
+@media print{
+ html,body{margin:0;background:#fff;width:148mm;height:209mm;overflow:hidden}
+ header,.controls,.tabs,.checks{display:none!important}
+ main{display:block;margin:0;padding:0;max-width:none}
+ .preview{box-shadow:none;padding:0;background:none;border-radius:0}
+ #stage{height:auto!important;overflow:visible}
+ #paper{transform:none!important;margin:0;box-shadow:none}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ===== Standford 共通デザイン（M3）：色・フォントを他ツールとそろえる。用紙（#paper）と印刷は変更しない ===== */
+:root{--bg:#f3edf7;--card:#fff;--inset:#f3edf7;--text:#1d1b20;--sub:#49454f;--line:#cac4d0;--outline:#79747e;--pri:#6750a4;--onpri:#fff;--tonal:#e8def8;
+--font:"Nunito","Zen Maru Gothic","Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+:root[data-theme=dark]{--bg:#141218;--card:#211f26;--inset:#2b2930;--text:#e6e0e9;--sub:#cac4d0;--line:#49454f;--outline:#938f99;--pri:#d0bcff;--onpri:#381e72;--tonal:#4a4458}
+body{font-family:var(--font);font-weight:500}
+h1,h2,h3,h4,button,.label{font-family:var(--font)}
+h1{font-weight:800;font-size:1.3rem}
+input{border:1px solid var(--outline);background:var(--card);font-family:var(--font)}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;flex:1 1 9em;line-height:1.4;min-height:44px}
+input[type=number]{min-height:44px}
+button{min-height:36px}
+button:hover{filter:brightness(.97)}
+#theme,#tabs,#count{gap:0}
+#theme button,#tabs button,#count button{border-radius:0;border:1px solid var(--outline);margin-left:-1px;background:transparent}
+#theme button:first-child,#tabs button:first-child,#count button:first-child{border-radius:999px 0 0 999px;margin-left:0}
+#theme button:last-child,#tabs button:last-child,#count button:last-child{border-radius:0 999px 999px 0}
+#theme button[aria-pressed=true],#tabs button[aria-pressed=true],#count button[aria-pressed=true]{background:var(--tonal);color:var(--text);position:relative}
+#presets button[aria-pressed=true]{background:var(--pri);color:var(--onpri)}
+#presets button{border:1px solid var(--outline);background:transparent}
+#presets button[aria-pressed=true]{border-color:var(--pri)}
+.card{border-radius:24px;box-shadow:var(--shadow)}
+.result b{color:var(--pri)}
+.cgrid>div{background:var(--inset)}
+.checks label:hover{background:color-mix(in srgb,var(--pri) 6%,transparent);border-radius:8px}
+#clear{border:1px solid var(--outline);background:transparent;color:var(--pri)}
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.4em;flex:none}
+h1 .ic{color:var(--pri)}
+h1{display:flex;align-items:center}
+h1 .ic{width:1.3em;height:1.3em;margin-right:.5em}
+.t2l{display:block;line-height:1.35}
+.t2l span{display:block}
+@media(min-width:600px){.t2l span{display:inline}}
+#print{display:flex;align-items:center;justify-content:center}
+#print .ic{width:1.2em;height:1.2em;margin-right:.5em}
+.checks h2{display:flex;align-items:center}
+@media print{:root,:root[data-theme=dark]{--bg:#fff}}
+</style>
+</head>
+<body>
+<header>
+ <h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg><span class="t2l"><span>リフィル処方箋…</span><span>次はいつ来たらいいの？</span></span></h1>
+ <div class="row" id="theme"><button data-v="light">ライト</button><button data-v="dark">ダーク</button></div>
+</header>
+<main>
+ <section class="card controls">
+  <label class="label" for="date">調剤日</label>
+  <div class="row"><input type="date" id="date"><button id="today">今日</button></div>
+  <label class="label" for="days">日数</label>
+  <div class="row"><input type="number" id="days" min="1" max="365" step="1" value="28" inputmode="numeric" style="width:7em"><span>日分</span></div>
+  <div class="row" id="presets" style="margin-top:8px"></div>
+  <span class="label">何回目の来局（手帳シール）</span>
+  <div class="row" id="count"><button data-v="">手書き</button><button data-v="2">2回目</button><button data-v="3">3回目</button></div>
+  <label class="label" for="shop">薬局名（手帳シール）</label>
+  <input id="shop" placeholder="例：〇〇薬局 △△店" style="width:100%">
+  <div class="result" aria-live="polite">
+   <small>次回来局予定日</small><b id="rNext"></b>
+   <small style="margin-top:8px">来局可能期間</small><b id="rRange"></b>
+  </div>
+  <button id="print"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>印刷する</button>
+  <p class="hint">印刷設定は 用紙「A5」・倍率「100%」にしてください。</p>
+ </section>
+ <section class="card preview">
+  <div class="row tabs" id="tabs"><button data-v="guide">患者様向け案内</button><button data-v="seal">手帳シール</button></div>
+  <div id="stage"><div id="paper">
+   <div class="sheet" id="guide">
+    <h2>リフィル処方箋ご利用の患者様へ</h2>
+    <div class="body">
+     <p>リフィル処方箋とは、「症状が安定している患者様が、医師の処方により医師及び薬剤師の適切な連携の下、一定期間内に処方箋を反復利用できる仕組み」になります。<br>リフィル処方箋を利用してお薬を受け取れる期間は、次回来局予定日を起点に前後７日間と決まっております。</p>
+     <p>リフィル処方箋の有効期限切れや紛失された際は、再受診が必要になりますのでご注意ください。</p>
+     <p class="red">以下の期間にリフィル処方箋を持参の上、来局をお願いします。<br>※薬局でお預かりの方は、持参不要です。来局のみで可。</p>
+    </div>
+    <table>
+     <tr><th>次回来局予定日</th><td data-o="nextY"></td></tr>
+     <tr class="range"><th>来局可能期間</th><td><span data-o="fromY"></span><br>～<br><span data-o="toY"></span></td></tr>
+    </table>
+   </div>
+   <div class="sheet" id="seal"><div class="sealbox">
+    <h2>リフィル処方箋の次回来局可能期間</h2>
+    <b>調剤日：<span data-o="base"></span></b>
+    <div>服用終了予定日を起点に<br>前後７日間が来局可能期間となります。</div>
+    <div>以下の期間に <span class="blank" id="nth"></span> 回目の来局をお願いします。</div>
+    <div class="period">来局可能期間：<span data-o="from"></span> ～ <span data-o="to"></span></div>
+    <div>注意：リフィル最終回に処方箋の原本を回収します</div>
+    <div class="shop" id="shopOut"></div>
+   </div></div>
+  </div></div>
+ </section>
+ <section class="card checks">
+  <div class="chead"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>リフィル処方箋を受け付けたら</h2>
+   <div class="row"><span id="progress" aria-live="polite"></span><button id="clear">チェックをクリア</button></div></div>
+  <div class="cgrid">
+   <div><h3>❶ 処方箋に不備がないかの確認</h3>
+    <label><input type="checkbox" autocomplete="off"><span>回数の確認（上限は3回まで）</span></label>
+    <h4>裏面や欄外の確認</h4>
+    <label><input type="checkbox" autocomplete="off"><span>調剤実施日と次回予定日欄の確認</span></label>
+    <label><input type="checkbox" autocomplete="off"><span>他薬局の受付がないか確認</span></label>
+    <h4>以下の医薬品が含まれていないことを確認</h4>
+    <label><input type="checkbox" autocomplete="off"><span>湿布</span></label>
+    <label><input type="checkbox" autocomplete="off"><span>向精神薬</span></label>
+    <label><input type="checkbox" autocomplete="off"><span>麻薬</span></label>
+   </div>
+   <div><h3>❷ レセコン入力時の注意</h3>
+    <h4>コメント入力</h4>
+    <label><input type="checkbox" autocomplete="off"><span>リフィル●/◯回目</span></label>
+    <label><input type="checkbox" autocomplete="off"><span>次回調剤予定日</span></label>
+    <h4>調剤録</h4>
+    <label><input type="checkbox" autocomplete="off"><span>調剤録印刷：別紙に印刷</span></label>
+   </div>
+   <div><h3>❸ 処方箋の取り扱い</h3>
+    <label><input type="checkbox" autocomplete="off"><span>処方箋原本の裏に押印</span></label>
+    <label><input type="checkbox" autocomplete="off"><span>処方箋の調剤日欄及び次回来局予定日を記載</span></label>
+    <label><input type="checkbox" autocomplete="off"><span>処方箋コピーと別紙印刷された調剤録を保管（クリアポケットに入れる）</span></label>
+    <label><input type="checkbox" autocomplete="off"><span>処方箋原本は患者様へ返却</span></label>
+   </div>
+  </div>
+  <p class="hint"><b>服薬情報等提供料2のロ（20点）</b>：リフィル処方箋に基づく調剤後、処方医に必要な情報を文書により提供した場合。保険医療機関への文書による情報提供が必要（月に1回まで）。</p>
+ </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const press=(box,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+const pick=(box,fn)=>box.addEventListener('click',e=>{const b=e.target.closest('button');if(b){press(box,b.dataset.v);fn(b.dataset.v)}});
+
+const todayStr=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+const md=d=>`${d.getUTCMonth()+1}月${d.getUTCDate()}日`;
+const ymd=d=>`${d.getUTCFullYear()}年${md(d)}`;
+let followToday=true;
+
+// 元のExcelと同じ計算: 次回予定日 = 調剤日 + 日数 - 1、前後7日
+function calc(dateStr,days){
+  const base=new Date(dateStr+'T00:00:00Z');
+  if(isNaN(base)||!Number.isInteger(days)||days<1||days>365)return null;
+  const next=addDays(base,days-1);
+  return {base,next,from:addDays(next,-7),to:addDays(next,7)};
+}
+function render(){
+  const days=Number($('days').value);
+  const r=calc($('date').value,days);
+  const o=r?{base:md(r.base),from:md(r.from),to:md(r.to),nextY:ymd(r.next),fromY:ymd(r.from),toY:ymd(r.to)}:{};
+  document.querySelectorAll('[data-o]').forEach(el=>el.textContent=o[el.dataset.o]||'―');
+  $('rNext').textContent=r?ymd(r.next):'調剤日と日数（1〜365）を入力してください';
+  $('rRange').textContent=r?`${md(r.from)} ～ ${md(r.to)}`:'―';
+  $('print').disabled=!r;
+  press($('presets'),String(days));
+}
+function refreshToday(){if(followToday&&$('date').value!==todayStr()){$('date').value=todayStr();render()}}
+function fit(){
+  const p=$('paper'),s=$('stage'),k=Math.min(1,(s.clientWidth-8)/p.offsetWidth);
+  p.style.transform=`scale(${k})`;
+  p.style.margin=`0 0 0 ${Math.max(0,(s.clientWidth-p.offsetWidth*k)/2)}px`;
+  s.style.height=p.offsetHeight*k+8+'px';
+}
+
+[14,28,30,56,60,84,90].forEach(n=>{const b=document.createElement('button');b.dataset.v=String(n);b.textContent=n;$('presets').appendChild(b)});
+pick($('presets'),v=>{$('days').value=v;render()});
+pick($('count'),v=>$('nth').textContent=v);
+function showTab(v){press($('tabs'),v);['guide','seal'].forEach(i=>$(i).classList.toggle('on',i===v));store.set('refill_tab',v)}
+pick($('tabs'),showTab);
+function setTheme(v){document.documentElement.dataset.theme=v;press($('theme'),v)}
+pick($('theme'),v=>{setTheme(v);store.set('standford_theme',v)});
+
+$('date').addEventListener('input',()=>{followToday=$('date').value===todayStr();render()});
+$('days').addEventListener('input',render);
+$('today').addEventListener('click',()=>{followToday=true;$('date').value=todayStr();render()});
+$('shop').addEventListener('input',()=>{$('shopOut').textContent=$('shop').value;store.set('refill_shop',$('shop').value)});
+$('print').addEventListener('click',()=>{refreshToday();window.print()});
+window.addEventListener('beforeprint',refreshToday);
+window.addEventListener('focus',refreshToday);
+window.addEventListener('resize',fit);
+
+// チェックは患者様ごとに使うため保存しない
+const boxes=[...document.querySelectorAll('.checks input')];
+const progress=()=>$('progress').textContent=`${boxes.filter(b=>b.checked).length} / ${boxes.length}`;
+boxes.forEach(b=>b.addEventListener('change',progress));
+$('clear').addEventListener('click',()=>{boxes.forEach(b=>b.checked=false);progress()});
+progress();
+
+const themeNow=()=>{const s=store.get('standford_theme');return s==='light'||s==='dark'?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')};
+addEventListener('pageshow',e=>{if(e.persisted)setTheme(themeNow())});
+addEventListener('storage',e=>{if(e.key==='standford_theme')setTheme(themeNow())});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTheme(themeNow())});
+const saved=store.get('standford_theme');
+setTheme(saved==='light'||saved==='dark'?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('shop').value=$('shopOut').textContent=store.get('refill_shop')||'';
+$('date').value=todayStr();
+press($('count'),'');
+showTab(store.get('refill_tab')==='seal'?'seal':'guide');
+render();fit();
+</script>
+</body>
+</html>
